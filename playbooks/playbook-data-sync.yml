@@ -1,0 +1,6 @@
+---
+- name: Deploy data-sync
+  hosts: service
+  become: true
+  roles:
+    - role: be-data-sync

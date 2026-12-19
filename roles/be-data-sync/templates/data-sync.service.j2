@@ -1,0 +1,24 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description=data-sync service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ data_sync_user }}
+Group={{ data_sync_user }}
+WorkingDirectory={{ data_sync_install_dir }}
+Environment=APP_ENV={{ data_sync_app_env }}
+Environment=REDIS_HOST={{ data_sync_redis_host }}
+Environment=LOG_LEVEL={{ data_sync_log_level }}
+ExecStart={{ data_sync_venv_dir }}/bin/uvicorn {{ data_sync_app_module }} --host {{ data_sync_bind_host }} --port {{ data_sync_port }} --workers {{ data_sync_workers }}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

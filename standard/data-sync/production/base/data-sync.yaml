@@ -1,0 +1,208 @@
+---
+# Source: data-sync/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: data-sync
+  namespace: data-sync
+  labels:
+    helm.sh/chart: data-sync-0.1.0
+    app.kubernetes.io/name: data-sync
+    app.kubernetes.io/instance: data-sync
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: data-sync
+      app.kubernetes.io/instance: data-sync
+---
+# Source: data-sync/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: data-sync
+  namespace: data-sync
+  labels:
+    helm.sh/chart: data-sync-0.1.0
+    app.kubernetes.io/name: data-sync
+    app.kubernetes.io/instance: data-sync
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+data:
+  APP_ENV: "production"
+  REDIS_HOST: "data-sync-redis.production.example.internal"
+  REDIS_PORT: "6379"
+  LOG_LEVEL: "INFO"
+  WORKERS: "4"
+  MAX_CONNECTIONS: "100"
+---
+# Source: data-sync/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-sync
+  namespace: data-sync
+  labels:
+    helm.sh/chart: data-sync-0.1.0
+    app.kubernetes.io/name: data-sync
+    app.kubernetes.io/instance: data-sync
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: data-sync
+    app.kubernetes.io/instance: data-sync
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+---
+# Source: data-sync/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-sync
+  namespace: data-sync
+  labels:
+    helm.sh/chart: data-sync-0.1.0
+    app.kubernetes.io/name: data-sync
+    app.kubernetes.io/instance: data-sync
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: data-sync
+      app.kubernetes.io/instance: data-sync
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 4b08530b24f2b908f13b835e9e28fa38c09d16e3b79bd90b1dd89d1f61f06544
+      labels:
+        helm.sh/chart: data-sync-0.1.0
+        app.kubernetes.io/name: data-sync
+        app.kubernetes.io/instance: data-sync
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: data-sync
+          image: "123456789012.dkr.ecr.ap-south-1.amazonaws.com/data-sync:1.0.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: data-sync
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: data-sync-redis
+                  key: REDIS_PASSWORD
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            failureThreshold: 3
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# Source: data-sync/templates/hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: data-sync
+  namespace: data-sync
+  labels:
+    helm.sh/chart: data-sync-0.1.0
+    app.kubernetes.io/name: data-sync
+    app.kubernetes.io/instance: data-sync
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: data-sync
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# Source: data-sync/templates/servicemonitor.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: data-sync
+  namespace: data-sync
+  labels:
+    helm.sh/chart: data-sync-0.1.0
+    app.kubernetes.io/name: data-sync
+    app.kubernetes.io/instance: data-sync
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: data-sync
+      app.kubernetes.io/instance: data-sync
+  namespaceSelector:
+    matchNames:
+      - data-sync
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

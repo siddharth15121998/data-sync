@@ -1,0 +1,22 @@
+---
+data_sync_app_env: staging
+data_sync_redis_host: localhost
+data_sync_log_level: INFO
+
+data_sync_repo_url: https://git.example.com/brightedge/data-sync.git
+data_sync_repo_version: main
+
+data_sync_install_dir: /srv/data-sync
+data_sync_venv_dir: "{{ data_sync_install_dir }}/venv"
+data_sync_python: python3.9
+data_sync_packages:
+  - python39
+  - python39-pip
+  - git
+
+data_sync_user: data-sync
+
+data_sync_app_module: main:app
+data_sync_bind_host: 0.0.0.0
+data_sync_port: 8080
+data_sync_workers: 4

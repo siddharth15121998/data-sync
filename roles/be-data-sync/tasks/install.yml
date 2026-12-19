@@ -1,0 +1,12 @@
+---
+- name: Install Python 3.9, pip and git
+  ansible.builtin.yum:
+    name: "{{ data_sync_packages }}"
+    state: present
+
+- name: Create data-sync system user
+  ansible.builtin.user:
+    name: "{{ data_sync_user }}"
+    system: true
+    shell: /sbin/nologin
+    create_home: false

@@ -1,0 +1,7 @@
+---
+service:
+  hosts:
+    data-sync-vm-01.example.internal:
+      be_role: service
+    data-sync-vm-02.example.internal:
+      be_role: service

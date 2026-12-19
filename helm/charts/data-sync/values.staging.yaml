@@ -1,0 +1,21 @@
+replicaCount: 2
+
+config:
+  appEnv: staging
+  redisHost: data-sync-redis.staging.example.internal
+  logLevel: INFO
+
+secret:
+  create: false
+  existingSecret: data-sync-redis
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+serviceMonitor:
+  enabled: true

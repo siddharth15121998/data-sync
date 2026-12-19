@@ -1,0 +1,12 @@
+---
+- name: Install data-sync prerequisites
+  ansible.builtin.import_tasks: install.yml
+  when: be_role | default('') == 'service'
+  tags:
+    - install
+
+- name: Deploy data-sync
+  ansible.builtin.import_tasks: deploy.yml
+  when: be_role | default('') == 'service'
+  tags:
+    - deploy
